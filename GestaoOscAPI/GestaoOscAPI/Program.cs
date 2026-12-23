@@ -58,6 +58,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
         };
+
+        // O token vale 30 minutos, mas quem foi excluído perde o acesso na hora.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = contexto =>
+            {
+                var usuarioService = contexto.HttpContext.RequestServices.GetRequiredService<UsuarioService>();
+
+                if (contexto.Principal == null || usuarioService.BuscarLogado(contexto.Principal) == null)
+                    contexto.Fail("O usuário deste token não existe mais.");
+
+                return Task.CompletedTask;
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
