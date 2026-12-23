@@ -54,11 +54,23 @@ namespace GestaoOscAPI.Repositories
                 .FirstOrDefault(o => o.Id == id);
         }
 
+        /// <summary>
+        /// Devolve false se outra requisição mudou a ordem nesse meio-tempo.
+        /// Nesse caso a ordem é recarregada do banco, pronta para uma nova tentativa.
+        /// </summary>
         public bool Atualizar(Osc osc)
         {
-            context.Oscs.Update(osc);
-            context.SaveChanges();
-            return true;
+            try
+            {
+                context.Oscs.Update(osc);
+                context.SaveChanges();
+                return true;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                context.Entry(osc).Reload();
+                return false;
+            }
         }
 
         public bool Deletar(int id)
@@ -68,9 +80,18 @@ namespace GestaoOscAPI.Repositories
             if (osc == null)
                 return false;
 
-            context.Oscs.Remove(osc);
-            context.SaveChanges();
-            return true;
+            try
+            {
+                context.Oscs.Remove(osc);
+                context.SaveChanges();
+                return true;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Alguém assinou ou excluiu a ordem neste instante: relê e tenta de novo.
+                context.Entry(osc).Reload();
+                return Deletar(id);
+            }
         }
 
 

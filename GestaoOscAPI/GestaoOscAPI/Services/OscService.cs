@@ -52,71 +52,82 @@ namespace GestaoOscAPI.Services
             return oscRepository.BuscarPorGerente(usuarioId); 
         }
 
-        public bool Atualizar(Osc osc)
-        {
-            return oscRepository.Atualizar(osc);
-        }
-
         public bool Concluir(int oscId, Usuario? usuario)
         {
-            Osc? osc = oscRepository.BuscarPorId(oscId);
-
             if (usuario == null || usuario.Perfil != PerfilUsuario.Administrador)
                 return false;
-            if (osc == null)
-                return false;
-            if (osc.Status != StatusOsc.AguardandoValidacao)
-                return false;
 
-            osc.Status = StatusOsc.Concluida;
-            return oscRepository.Atualizar(osc);
+            return Alterar(oscId, osc =>
+            {
+                if (osc.Status != StatusOsc.AguardandoValidacao)
+                    return false;
+
+                osc.Status = StatusOsc.Concluida;
+                return true;
+            });
         }
 
         public bool Cancelar(int oscId, Usuario? usuario)
         {
-            Osc? osc = oscRepository.BuscarPorId(oscId);
-
             if (usuario == null || usuario.Perfil != PerfilUsuario.Administrador)
                 return false;
-            if (osc == null)
-                return false;
-            if (osc.Status == StatusOsc.Concluida)
-                return false;
 
-            osc.Status = StatusOsc.Cancelada;
-            return oscRepository.Atualizar(osc);
+            return Alterar(oscId, osc =>
+            {
+                if (osc.Status == StatusOsc.Concluida)
+                    return false;
+
+                osc.Status = StatusOsc.Cancelada;
+                return true;
+            });
         }
-
-
 
         public bool AssinarOSC (int oscId, Usuario? usuario)
         {
-            Osc? osc = oscRepository.BuscarPorId(oscId);
-
-            if (osc == null || usuario == null)
-                return false;
-            if (usuario.Perfil != PerfilUsuario.Gerente)
-                return false;
-            if (osc.Status != StatusOsc.AguardandoAssinaturas)
+            if (usuario == null || usuario.Perfil != PerfilUsuario.Gerente)
                 return false;
 
-            if (usuario.Setor == Setor.Qualidade && !osc.QualidadeAssinou)
-                osc.QualidadeAssinou = true;
-            else if (usuario.Setor == Setor.Engenharia && !osc.EngenhariaAssinou)
-                osc.EngenhariaAssinou = true;
-            else if (usuario.Setor == Setor.Producao && !osc.ProducaoAssinou)
-                osc.ProducaoAssinou = true;
-            else
-                return false;
+            return Alterar(oscId, osc =>
+            {
+                if (osc.Status != StatusOsc.AguardandoAssinaturas)
+                    return false;
 
-            bool todasAssinadas = osc.QualidadeAssinou && osc.EngenhariaAssinou && osc.ProducaoAssinou;
+                if (usuario.Setor == Setor.Qualidade && !osc.QualidadeAssinou)
+                    osc.QualidadeAssinou = true;
+                else if (usuario.Setor == Setor.Engenharia && !osc.EngenhariaAssinou)
+                    osc.EngenhariaAssinou = true;
+                else if (usuario.Setor == Setor.Producao && !osc.ProducaoAssinou)
+                    osc.ProducaoAssinou = true;
+                else
+                    return false;
 
-            if (todasAssinadas)
-                osc.Status = StatusOsc.AguardandoValidacao;
+                if (osc.QualidadeAssinou && osc.EngenhariaAssinou && osc.ProducaoAssinou)
+                    osc.Status = StatusOsc.AguardandoValidacao;
 
-            oscRepository.Atualizar(osc);
-            return true;
+                return true;
+            });
+        }
 
+        /// <summary>
+        /// Aplica a regra e grava. Se outra pessoa mudou a ordem ao mesmo tempo, relê e
+        /// confere a regra de novo com os dados atuais, em vez de sobrescrever.
+        /// </summary>
+        private bool Alterar(int oscId, Func<Osc, bool> regra)
+        {
+            const int tentativas = 5;
+
+            for (int i = 0; i < tentativas; i++)
+            {
+                Osc? osc = oscRepository.BuscarPorId(oscId);
+
+                if (osc == null || !regra(osc))
+                    return false;
+
+                if (oscRepository.Atualizar(osc))
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>
