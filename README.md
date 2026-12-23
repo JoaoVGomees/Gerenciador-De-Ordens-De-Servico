@@ -4,7 +4,11 @@ API REST para gerenciamento de Ordens de Serviço (OS), feita em C# com ASP.NET 
 
 Começou como projeto do curso Programador de Sistemas do Senac São Paulo, em dupla com [Carlos Eduardo Gomes](https://github.com/carlitos9087). Eu fiz o back-end, a infraestrutura e o deploy. Ele fez o front-end web em React e o cliente desktop em Windows Forms.
 
-**Swagger em produção:** https://vps67218.publiccloud.com.br/swagger
+| | Endereço |
+|---|---|
+| Sistema no ar | https://os.joaovgomes.com.br |
+| Swagger em produção | https://api-os.joaovgomes.com.br/swagger |
+| Código do front-end | [gerenciador-de-ordens-de-servico-front](https://github.com/JoaoVGomees/gerenciador-de-ordens-de-servico-front) |
 
 ## O que o sistema faz
 
@@ -118,6 +122,8 @@ Em produção, as credenciais vêm de variáveis de ambiente e a Wallet é monta
 | `JWT_ISSUER` | Emissor do token |
 | `JWT_AUDIENCE` | Audiência do token |
 
+O Oracle Always Free desliga o banco depois de 7 dias sem uso. Para evitar isso, o `ManterBancoAtivoService` faz uma consulta leve quando a API sobe e a cada 12 horas. O resultado aparece no `docker logs` como `Keep-alive`.
+
 ## Estrutura
 
 ```text
@@ -127,5 +133,6 @@ GestaoOscAPI/GestaoOscAPI/
 ├── Repositories/   acesso ao banco
 ├── Models/         entidades, enums, requests e responses
 ├── Data/           contexto do Entity Framework
+├── Swagger/        configuração e exemplos da documentação
 └── Migrations/     migrations do Oracle
 ```
