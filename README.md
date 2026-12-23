@@ -2,7 +2,7 @@
 
 API REST para gerenciamento de Ordens de Serviço (OS), feita em C# com ASP.NET Core 8, Entity Framework Core e Oracle Autonomous Database.
 
-Começou como projeto do curso Programador de Sistemas do Senac São Paulo, em dupla com [Carlos Eduardo Gomes](https://github.com/carlitos9087). Eu fiz o back-end, a infraestrutura e o deploy. Ele fez o front-end web em React e o cliente desktop em Windows Forms.
+Começou como projeto do curso Programador de Sistemas do Senac São Paulo, em dupla com [Carlos Eduardo Gomes](https://github.com/carlitos9087). Eu fiz o back-end, a infraestrutura, o deploy e o [front-end web atual](https://github.com/JoaoVGomees/gerenciador-de-ordens-de-servico-front), no ar em [os.joaovgomes.com.br](https://os.joaovgomes.com.br). Ele fez a primeira versão do front-end web e o cliente desktop em Windows Forms.
 
 | | Endereço |
 |---|---|
