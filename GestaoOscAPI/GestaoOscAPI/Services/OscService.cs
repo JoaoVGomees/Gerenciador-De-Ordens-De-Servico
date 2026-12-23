@@ -18,9 +18,9 @@ namespace GestaoOscAPI.Services
         {
             Osc osc = new Osc 
             {
-                Descricao = descricao,
-                Equipamento = equipamento,
-                AcaoTomada = AcaoTomada,
+                Descricao = descricao.Trim(),
+                Equipamento = equipamento.Trim(),
+                AcaoTomada = AcaoTomada.Trim(),
                 DataEmissao = DateTime.UtcNow,
                 EmitenteId = usuarioLogado.Id,
                 EmitenteNome = usuarioLogado.Nome,

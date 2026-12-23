@@ -22,8 +22,8 @@ namespace GestaoOscAPI.Services
             {
                 Usuario usuario = new Usuario
                 {
-                    Nome = nome,
-                    Email = email,
+                    Nome = nome.Trim(),
+                    Email = email.Trim(),
                     Senha = BCrypt.Net.BCrypt.HashPassword(senha),
                     Perfil = perfil,
                     Setor = setor

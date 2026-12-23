@@ -127,7 +127,7 @@ public class OscController : ControllerBase
     /// A ordem nasce em <c>AguardandoAssinaturas</c>, sem nenhuma assinatura, e não pode ser editada depois.
     /// </remarks>
     /// <response code="200">Ordem emitida.</response>
-    /// <response code="400">JSON malformado ou campo de texto enviado como <c>null</c>.</response>
+    /// <response code="400">JSON malformado, ou descrição, equipamento ou ação tomada em branco.</response>
     /// <response code="401">Token inválido, ou o usuário logado não é Emitente nem Administrador.</response>
     [Tags(ApiTags.Ordens)]
     [ProducesResponseType(typeof(OscResponse), StatusCodes.Status200OK)]
@@ -135,7 +135,7 @@ public class OscController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ExemploCorpo("Nova ordem", Exemplos.CriarOrdem)]
     [ExemploResposta(200, "Ordem emitida", Exemplos.OrdemEmitida)]
-    [ExemploResposta(400, "Campo nulo", Exemplos.DescricaoNula)]
+    [ExemploResposta(400, "Descrição em branco", Exemplos.DescricaoEmBranco)]
     [ExemploResposta(401, "Emissão recusada", Exemplos.NaoAutorizado)]
     [HttpPost]
     public IActionResult InserirOsc([FromBody] CriarOscRequest request)

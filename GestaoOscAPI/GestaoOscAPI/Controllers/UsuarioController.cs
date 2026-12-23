@@ -30,7 +30,7 @@ public class UsuarioController : ControllerBase
     /// nos demais endpoints no header <c>Authorization: Bearer {token}</c>.
     /// </remarks>
     /// <response code="200">Login aceito. Devolve o token e os dados do usuário (sem a senha).</response>
-    /// <response code="400">JSON malformado ou campo enviado como <c>null</c>.</response>
+    /// <response code="400">JSON malformado, ou e-mail ou senha em branco.</response>
     /// <response code="401">E-mail não cadastrado ou senha incorreta.</response>
     [Tags(ApiTags.Autenticacao)]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
@@ -38,7 +38,7 @@ public class UsuarioController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ExemploCorpo("Login", Exemplos.LoginCorpo)]
     [ExemploResposta(200, "Login aceito", Exemplos.LoginAceito)]
-    [ExemploResposta(400, "Campo nulo", Exemplos.CampoNulo)]
+    [ExemploResposta(400, "E-mail em branco", Exemplos.EmailEmBranco)]
     [ExemploResposta(401, "Credenciais recusadas", Exemplos.NaoAutorizado)]
     [HttpPost("login")]
     public IActionResult Login([FromBody] LoginRequest request)
@@ -150,7 +150,7 @@ public class UsuarioController : ControllerBase
     /// A senha é gravada com hash BCrypt e nunca é devolvida pela API.
     /// </remarks>
     /// <response code="200">Usuário cadastrado.</response>
-    /// <response code="400">JSON malformado, campo enviado como <c>null</c>, ou perfil/setor inexistente.</response>
+    /// <response code="400">JSON malformado, campo em branco, e-mail inválido, ou perfil/setor inexistente.</response>
     /// <response code="401">Token inválido, ou o usuário logado não é Administrador.</response>
     [Tags(ApiTags.Usuarios)]
     [ProducesResponseType(typeof(UsuarioResponse), StatusCodes.Status200OK)]
@@ -160,12 +160,12 @@ public class UsuarioController : ControllerBase
     [ExemploCorpo("Gerente de setor", Exemplos.CriarGerente)]
     [ExemploCorpo("Emitente", Exemplos.CriarEmitente)]
     [ExemploResposta(200, "Usuário cadastrado", Exemplos.Gerente)]
-    [ExemploResposta(400, "Campo nulo", Exemplos.CampoNulo)]
+    [ExemploResposta(400, "E-mail em branco", Exemplos.EmailEmBranco)]
     [ExemploResposta(401, "Quem cadastra não é administrador", Exemplos.NaoAutorizado)]
     [HttpPost("/usuarios")]
     public IActionResult InserirUsuario([FromBody] CriarUsuarioRequest request)
     {
-        Usuario? usuario = usuarioService.CriarUsuario(request.Nome, request.Email, request.Senha, request.Perfil, request.Setor, usuarioService.BuscarLogado(User));
+        Usuario? usuario = usuarioService.CriarUsuario(request.Nome, request.Email, request.Senha, request.Perfil!.Value, request.Setor!.Value, usuarioService.BuscarLogado(User));
 
         if (usuario == null)
             return Unauthorized();
@@ -182,7 +182,7 @@ public class UsuarioController : ControllerBase
     /// <param name="id">Id do usuário a alterar.</param>
     /// <param name="request">Novos dados do usuário.</param>
     /// <response code="200">Usuário atualizado.</response>
-    /// <response code="400">Corpo ou <c>id</c> com formato inválido.</response>
+    /// <response code="400">Campo em branco, e-mail inválido, perfil/setor inexistente, ou <c>id</c> que não é número.</response>
     /// <response code="401">Token inválido, ou o usuário logado não é Administrador.</response>
     /// <response code="404">Não existe usuário com esse id.</response>
     [Tags(ApiTags.Usuarios)]
@@ -194,7 +194,7 @@ public class UsuarioController : ControllerBase
     [ExemploCorpo("Manter a senha", Exemplos.AtualizarSemSenha)]
     [ExemploCorpo("Trocar a senha", Exemplos.AtualizarComSenha)]
     [ExemploResposta(200, "Usuário atualizado", Exemplos.Gerente)]
-    [ExemploResposta(400, "Campo nulo", Exemplos.CampoNulo)]
+    [ExemploResposta(400, "E-mail em branco", Exemplos.EmailEmBranco)]
     [ExemploResposta(401, "Quem altera não é administrador", Exemplos.NaoAutorizado)]
     [ExemploResposta(404, "Usuário inexistente", Exemplos.NaoEncontrado)]
     [HttpPut("/usuarios/{id}")]
@@ -210,14 +210,14 @@ public class UsuarioController : ControllerBase
         if (usuario == null)
             return NotFound();
 
-        usuario.Nome = request.Nome;
-        usuario.Email = request.Email;
+        usuario.Nome = request.Nome.Trim();
+        usuario.Email = request.Email.Trim();
 
         if (!string.IsNullOrWhiteSpace(request.Senha))
             usuario.Senha = BCrypt.Net.BCrypt.HashPassword(request.Senha);
 
-        usuario.Perfil = request.Perfil;
-        usuario.Setor = request.Setor;
+        usuario.Perfil = request.Perfil!.Value;
+        usuario.Setor = request.Setor!.Value;
 
         usuarioService.Atualizar(usuario);
         return Ok(UsuarioResponse.FromUsuario(usuario));
