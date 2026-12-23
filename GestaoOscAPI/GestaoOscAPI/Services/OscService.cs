@@ -8,12 +8,10 @@ namespace GestaoOscAPI.Services
     public class OscService
     {
         private readonly OscRepository oscRepository;
-        private readonly UsuarioService usuarioService;
 
-        public OscService(OscRepository oscRepository, UsuarioService usuarioService)
+        public OscService(OscRepository oscRepository)
         {
             this.oscRepository = oscRepository;
-            this.usuarioService = usuarioService;
         }
 
         public Osc CriarOsc(string descricao, string equipamento, string AcaoTomada, Usuario usuarioLogado)
@@ -59,9 +57,8 @@ namespace GestaoOscAPI.Services
             return oscRepository.Atualizar(osc);
         }
 
-        public bool Concluir(int oscId, int usuarioId)
+        public bool Concluir(int oscId, Usuario? usuario)
         {
-            Usuario? usuario = usuarioService.BuscarPorId(usuarioId);
             Osc? osc = oscRepository.BuscarPorId(oscId);
 
             if (usuario == null || usuario.Perfil != PerfilUsuario.Administrador)
@@ -75,9 +72,8 @@ namespace GestaoOscAPI.Services
             return oscRepository.Atualizar(osc);
         }
 
-        public bool Cancelar(int oscId, int usuarioId)
+        public bool Cancelar(int oscId, Usuario? usuario)
         {
-            Usuario? usuario = usuarioService.BuscarPorId(usuarioId);
             Osc? osc = oscRepository.BuscarPorId(oscId);
 
             if (usuario == null || usuario.Perfil != PerfilUsuario.Administrador)
@@ -93,12 +89,13 @@ namespace GestaoOscAPI.Services
 
 
 
-        public bool AssinarOSC (int oscId, int usuarioId)
+        public bool AssinarOSC (int oscId, Usuario? usuario)
         {
             Osc? osc = oscRepository.BuscarPorId(oscId);
-            Usuario? usuario = usuarioService.BuscarPorId(usuarioId);
 
             if (osc == null || usuario == null)
+                return false;
+            if (usuario.Perfil != PerfilUsuario.Gerente)
                 return false;
             if (osc.Status != StatusOsc.AguardandoAssinaturas)
                 return false;

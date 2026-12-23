@@ -14,11 +14,6 @@
         /// <summary>O que já foi feito para conter ou corrigir o problema.</summary>
         /// <example>Máquina bloqueada e bandeja de contenção instalada.</example>
         public string AcaoTomada { get; set; } = string.Empty;
-
-        /// <summary>Id do usuário que está emitindo a ordem.</summary>
-        /// <example>5</example>
-        public int UsuarioLogadoId { get; set; }
-
     }
 }
 

@@ -1,4 +1,5 @@
 ﻿using GestaoOscAPI.Models.Entities;
+using GestaoOscAPI.Models.Enums;
 using GestaoOscAPI.Models.Requests;
 using GestaoOscAPI.Models.Responses;
 using GestaoOscAPI.Services;
@@ -120,59 +121,59 @@ public class OscController : ControllerBase
         return NotFound();
     }
 
-    /// <summary>Emite uma nova ordem de serviço.</summary>
+    /// <summary>Emite uma nova ordem de serviço (emitentes e administradores).</summary>
     /// <remarks>
+    /// O emitente é o usuário logado, identificado pelo token.
     /// A ordem nasce em <c>AguardandoAssinaturas</c>, sem nenhuma assinatura, e não pode ser editada depois.
     /// </remarks>
     /// <response code="200">Ordem emitida.</response>
     /// <response code="400">JSON malformado ou campo de texto enviado como <c>null</c>.</response>
-    /// <response code="404">O <c>usuarioLogadoId</c> informado não existe.</response>
+    /// <response code="401">Token inválido, ou o usuário logado não é Emitente nem Administrador.</response>
     [Tags(ApiTags.Ordens)]
     [ProducesResponseType(typeof(OscResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ExemploCorpo("Nova ordem", Exemplos.CriarOrdem)]
     [ExemploResposta(200, "Ordem emitida", Exemplos.OrdemEmitida)]
     [ExemploResposta(400, "Campo nulo", Exemplos.DescricaoNula)]
-    [ExemploResposta(404, "Emitente inexistente", Exemplos.NaoEncontrado)]
+    [ExemploResposta(401, "Emissão recusada", Exemplos.NaoAutorizado)]
     [HttpPost]
     public IActionResult InserirOsc([FromBody] CriarOscRequest request)
     {
-        Usuario? usuarioLogado = usuarioService.BuscarPorId(request.UsuarioLogadoId);
+        Usuario? usuarioLogado = usuarioService.BuscarLogado(User);
 
-        if (usuarioLogado == null)
-            return NotFound();
+        if (usuarioLogado == null ||
+            (usuarioLogado.Perfil != PerfilUsuario.Emitente && usuarioLogado.Perfil != PerfilUsuario.Administrador))
+            return Unauthorized();
 
         Osc osc = oscService.CriarOsc(request.Descricao, request.Equipamento, request.AcaoTomada, usuarioLogado);
         return Ok(OscResponse.FromOsc(osc));
 
     }
 
-    /// <summary>Assina a ordem em nome do setor do usuário.</summary>
+    /// <summary>Assina a ordem em nome do setor do gerente logado.</summary>
     /// <remarks>
-    /// O corpo é apenas o id do usuário que assina, como número JSON (exemplo: <c>15</c>).
-    /// Qualquer usuário do setor pode assinar, uma única vez por setor, e a assinatura não pode ser desfeita.
+    /// Quem assina é identificado pelo token, sem corpo na requisição.
+    /// Qualquer Gerente do setor pode assinar, uma única vez por setor, e a assinatura não pode ser desfeita.
     /// Com as três assinaturas a ordem passa para <c>AguardandoValidacao</c>.
     /// </remarks>
     /// <param name="id">Id da ordem.</param>
-    /// <param name="usuarioId">Id do usuário que está assinando.</param>
     /// <response code="200">Assinatura registrada. Responde sem corpo.</response>
-    /// <response code="400">O <c>id</c> da rota ou o corpo não é um número inteiro.</response>
+    /// <response code="400">O <c>id</c> não é um número inteiro.</response>
     /// <response code="401">
-    /// Token inválido, ou a assinatura foi recusada: ordem ou usuário inexistente, ordem fora de
-    /// <c>AguardandoAssinaturas</c>, usuário sem setor, ou setor que já assinou.
+    /// Token inválido, ou a assinatura foi recusada: usuário não é Gerente, ordem inexistente ou fora de
+    /// <c>AguardandoAssinaturas</c>, gerente sem setor, ou setor que já assinou.
     /// </response>
     [Tags(ApiTags.Ordens)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ExemploCorpo("Id do gerente", Exemplos.IdDoGerente)]
     [ExemploResposta(400, "Id inválido", Exemplos.IdInvalido)]
     [ExemploResposta(401, "Assinatura recusada", Exemplos.NaoAutorizado)]
     [HttpPost("{id}/assinar")]
-    public IActionResult AssinarOsc(int id, [FromBody] int usuarioId)
+    public IActionResult AssinarOsc(int id)
     {
-        bool resultado = oscService.AssinarOSC(id, usuarioId);
+        bool resultado = oscService.AssinarOSC(id, usuarioService.BuscarLogado(User));
 
         if (!resultado)
             return Unauthorized();
@@ -183,13 +184,12 @@ public class OscController : ControllerBase
 
     /// <summary>Cancela a ordem (apenas administradores).</summary>
     /// <remarks>
-    /// O corpo é apenas o id do administrador, como número JSON (exemplo: <c>1</c>).
+    /// O administrador é identificado pelo token, sem corpo na requisição.
     /// Vale em qualquer etapa antes da conclusão. Repetir o cancelamento também responde 200. Uma ordem cancelada não pode ser reaberta.
     /// </remarks>
     /// <param name="id">Id da ordem.</param>
-    /// <param name="usuarioId">Id do administrador que está cancelando.</param>
     /// <response code="200">Ordem cancelada. Responde sem corpo.</response>
-    /// <response code="400">O <c>id</c> da rota ou o corpo não é um número inteiro.</response>
+    /// <response code="400">O <c>id</c> não é um número inteiro.</response>
     /// <response code="401">
     /// Token inválido, ou o cancelamento foi recusado: usuário não é Administrador,
     /// ordem inexistente ou já concluída.
@@ -198,13 +198,12 @@ public class OscController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ExemploCorpo("Id do administrador", Exemplos.IdDoAdministrador)]
     [ExemploResposta(400, "Id inválido", Exemplos.IdInvalido)]
     [ExemploResposta(401, "Cancelamento recusado", Exemplos.NaoAutorizado)]
     [HttpPut("{id}/cancelar")]
-    public IActionResult CancelarOsc(int id, [FromBody] int usuarioId)
+    public IActionResult CancelarOsc(int id)
     {
-        if (oscService.Cancelar(id, usuarioId))
+        if (oscService.Cancelar(id, usuarioService.BuscarLogado(User)))
             return Ok();
 
         return Unauthorized();
@@ -212,13 +211,12 @@ public class OscController : ControllerBase
 
     /// <summary>Valida e conclui a ordem (apenas administradores).</summary>
     /// <remarks>
-    /// O corpo é apenas o id do administrador, como número JSON (exemplo: <c>1</c>).
+    /// O administrador é identificado pelo token, sem corpo na requisição.
     /// Só é possível quando a ordem está em <c>AguardandoValidacao</c>, ou seja, com as três assinaturas.
     /// </remarks>
     /// <param name="id">Id da ordem.</param>
-    /// <param name="usuarioId">Id do administrador que está concluindo.</param>
     /// <response code="200">Ordem concluída. Responde sem corpo.</response>
-    /// <response code="400">O <c>id</c> da rota ou o corpo não é um número inteiro.</response>
+    /// <response code="400">O <c>id</c> não é um número inteiro.</response>
     /// <response code="401">
     /// Token inválido, ou a conclusão foi recusada: usuário não é Administrador,
     /// ordem inexistente ou fora de <c>AguardandoValidacao</c>.
@@ -227,13 +225,12 @@ public class OscController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ExemploCorpo("Id do administrador", Exemplos.IdDoAdministrador)]
     [ExemploResposta(400, "Id inválido", Exemplos.IdInvalido)]
     [ExemploResposta(401, "Conclusão recusada", Exemplos.NaoAutorizado)]
     [HttpPut("{id}/concluir")]
-    public IActionResult ConcluirOsc(int id, [FromBody] int usuarioId)
+    public IActionResult ConcluirOsc(int id)
     {
-        if (oscService.Concluir(id, usuarioId))
+        if (oscService.Concluir(id, usuarioService.BuscarLogado(User)))
             return Ok();
 
         return Unauthorized();

@@ -22,9 +22,5 @@ namespace GestaoOscAPI.Models.Requests
 
         /// <summary>Setor pelo qual o usuário assina. Use Nenhum para quem não assina ordens.</summary>
         public Setor Setor { get; set; }
-
-        /// <summary>Id do Administrador que está fazendo o cadastro.</summary>
-        /// <example>1</example>
-        public int AdminId { get; set; }
     }
 }

@@ -159,8 +159,7 @@
               "email": "helena@empresa.com",
               "senha": "senha-inicial",
               "perfil": "Gerente",
-              "setor": "Qualidade",
-              "adminId": 1
+              "setor": "Qualidade"
             }
             """;
 
@@ -170,8 +169,7 @@
               "email": "renata@empresa.com",
               "senha": "senha-inicial",
               "perfil": "Emitente",
-              "setor": "Nenhum",
-              "adminId": 1
+              "setor": "Nenhum"
             }
             """;
 
@@ -199,16 +197,11 @@
 
         public const string ListaVazia = "[]";
 
-        public const string IdDoGerente = "2";
-
-        public const string IdDoAdministrador = "1";
-
         public const string CriarOrdem = """
             {
               "descricao": "Vazamento de óleo no cabeçote",
               "equipamento": "Torno CNC Romi Centur 30D",
-              "acaoTomada": "Máquina bloqueada e bandeja de contenção instalada.",
-              "usuarioLogadoId": 5
+              "acaoTomada": "Máquina bloqueada e bandeja de contenção instalada."
             }
             """;
 

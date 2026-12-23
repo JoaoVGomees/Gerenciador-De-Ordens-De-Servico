@@ -16,10 +16,8 @@ namespace GestaoOscAPI.Services
         }
 
 
-        public Usuario? CriarUsuario(string nome, string email, string senha, PerfilUsuario perfil, Setor setor, int adminId)
+        public Usuario? CriarUsuario(string nome, string email, string senha, PerfilUsuario perfil, Setor setor, Usuario? admin)
         {
-            Usuario? admin = usuarioRepository.BuscarPorId(adminId);
-
             if (admin != null && admin.Perfil == PerfilUsuario.Administrador)
             {
                 Usuario usuario = new Usuario

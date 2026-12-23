@@ -6,7 +6,6 @@ using GestaoOscAPI.Services;
 using GestaoOscAPI.Swagger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace GestaoOscAPI.Controllers;
 
@@ -147,12 +146,12 @@ public class UsuarioController : ControllerBase
 
     /// <summary>Cadastra um usuário (apenas administradores).</summary>
     /// <remarks>
-    /// O campo <c>adminId</c> do corpo precisa ser o id de um Administrador.
+    /// Quem cadastra é identificado pelo token.
     /// A senha é gravada com hash BCrypt e nunca é devolvida pela API.
     /// </remarks>
     /// <response code="200">Usuário cadastrado.</response>
     /// <response code="400">JSON malformado, campo enviado como <c>null</c>, ou perfil/setor inexistente.</response>
-    /// <response code="401">Token inválido, ou o <c>adminId</c> informado não é de um Administrador.</response>
+    /// <response code="401">Token inválido, ou o usuário logado não é Administrador.</response>
     [Tags(ApiTags.Usuarios)]
     [ProducesResponseType(typeof(UsuarioResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -166,7 +165,7 @@ public class UsuarioController : ControllerBase
     [HttpPost("/usuarios")]
     public IActionResult InserirUsuario([FromBody] CriarUsuarioRequest request)
     {
-        Usuario? usuario = usuarioService.CriarUsuario(request.Nome, request.Email, request.Senha, request.Perfil, request.Setor, request.AdminId);
+        Usuario? usuario = usuarioService.CriarUsuario(request.Nome, request.Email, request.Senha, request.Perfil, request.Setor, usuarioService.BuscarLogado(User));
 
         if (usuario == null)
             return Unauthorized();
@@ -202,8 +201,7 @@ public class UsuarioController : ControllerBase
     public IActionResult AtualizarUsuario(int id, [FromBody] AtualizarUsuarioRequest request)
     {
 
-        var logadoId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
-        var logado = usuarioService.BuscarPorId(logadoId);
+        var logado = usuarioService.BuscarLogado(User);
 
         if (logado == null || logado.Perfil != PerfilUsuario.Administrador)
             return Unauthorized();
@@ -244,8 +242,7 @@ public class UsuarioController : ControllerBase
     [HttpDelete("/usuarios/{id}")]
     public IActionResult DeletarUsuario (int id)
     {
-        var logadoId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
-        var logado = usuarioService.BuscarPorId(logadoId);
+        var logado = usuarioService.BuscarLogado(User);
 
         if (logado == null || logado.Perfil != PerfilUsuario.Administrador)
             return Unauthorized();

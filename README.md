@@ -41,6 +41,7 @@ O administrador pode cancelar a OS em qualquer etapa antes da conclusão (`Cance
 
 1. `POST /auth/login` devolve um token JWT, válido por 30 minutos.
 2. As demais rotas exigem o header `Authorization: Bearer {token}`.
+3. Quem faz cada ação é sempre o usuário do token. Ids de usuário enviados no corpo são ignorados.
 
 ## Endpoints
 
@@ -65,8 +66,8 @@ O administrador pode cancelar a OS em qualquer etapa antes da conclusão (`Cance
 | GET | `/osc/{id}` | Busca por ID |
 | GET | `/osc/emitente/{id}` | Lista as criadas por um emitente |
 | GET | `/osc/gerente/{id}` | Lista as pendentes de assinatura do setor do gerente |
-| POST | `/osc` | Cria uma OS |
-| POST | `/osc/{id}/assinar` | Assina pelo setor do usuário |
+| POST | `/osc` | Cria uma OS (Emitente ou Administrador) |
+| POST | `/osc/{id}/assinar` | Assina pelo setor do usuário (Gerente) |
 | PUT | `/osc/{id}/concluir` | Conclui, depois das três assinaturas (Administrador) |
 | PUT | `/osc/{id}/cancelar` | Cancela (Administrador) |
 | DELETE | `/osc/{id}` | Remove uma OS (Administrador ou Gerente do setor dela) |
