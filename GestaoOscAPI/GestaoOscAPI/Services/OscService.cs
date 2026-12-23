@@ -122,6 +122,22 @@ namespace GestaoOscAPI.Services
 
         }
 
+        /// <summary>
+        /// Só o Administrador ou um Gerente do setor da ordem (o setor de quem a emitiu).
+        /// Ordem emitida por alguém sem setor só pode ser excluída pelo Administrador.
+        /// </summary>
+        public bool PodeExcluir(Osc osc, Usuario? usuario)
+        {
+            if (usuario == null)
+                return false;
+            if (usuario.Perfil == PerfilUsuario.Administrador)
+                return true;
+
+            return usuario.Perfil == PerfilUsuario.Gerente
+                && usuario.Setor != Setor.Nenhum
+                && osc.EmitenteSetor == usuario.Setor.ToString();
+        }
+
         public bool Deletar (int id)
         {
             return oscRepository.Deletar(id);

@@ -69,7 +69,7 @@ O administrador pode cancelar a OS em qualquer etapa antes da conclusão (`Cance
 | POST | `/osc/{id}/assinar` | Assina pelo setor do usuário |
 | PUT | `/osc/{id}/concluir` | Conclui, depois das três assinaturas (Administrador) |
 | PUT | `/osc/{id}/cancelar` | Cancela (Administrador) |
-| DELETE | `/osc/{id}` | Remove uma OS |
+| DELETE | `/osc/{id}` | Remove uma OS (Administrador ou Gerente do setor dela) |
 
 ## Como rodar localmente
 

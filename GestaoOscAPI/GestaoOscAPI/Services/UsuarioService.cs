@@ -59,6 +59,19 @@ namespace GestaoOscAPI.Services
         {
             return usuarioRepository.ListarTodos();
         }
+
+        /// <summary>
+        /// Quem está fazendo a requisição, segundo o token. O perfil e o setor vêm do banco,
+        /// então uma mudança de perfil vale na hora, sem esperar o token expirar.
+        /// </summary>
+        public Usuario? BuscarLogado(ClaimsPrincipal principal)
+        {
+            if (!int.TryParse(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int id))
+                return null;
+
+            return usuarioRepository.BuscarPorId(id);
+        }
+
         public Usuario? BuscarPorId(int id)
         {
             return usuarioRepository.BuscarPorId(id);

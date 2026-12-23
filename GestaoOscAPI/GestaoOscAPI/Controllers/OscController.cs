@@ -239,17 +239,23 @@ public class OscController : ControllerBase
         return Unauthorized();
     }
 
-    /// <summary>Exclui a ordem definitivamente.</summary>
-    /// <remarks>Qualquer usuário logado pode excluir. Remove o registro do banco. Para encerrar uma ordem mantendo o histórico, use o cancelamento.</remarks>
+    /// <summary>Exclui a ordem definitivamente (administrador ou gerente do setor da ordem).</summary>
+    /// <remarks>
+    /// O setor da ordem é o de quem a emitiu (<c>emitenteSetor</c>). Se ele for <c>Nenhum</c>, só o Administrador pode excluir.
+    /// Quem exclui é identificado pelo token. Remove o registro do banco: para encerrar uma ordem mantendo o histórico, use o cancelamento.
+    /// </remarks>
     /// <param name="id">Id da ordem.</param>
     /// <response code="200">Ordem excluída. Responde sem corpo.</response>
     /// <response code="400">O <c>id</c> não é um número inteiro.</response>
+    /// <response code="401">Token inválido, ou o usuário logado não é Administrador nem Gerente do setor da ordem.</response>
     /// <response code="404">Não existe ordem com esse id.</response>
     [Tags(ApiTags.Ordens)]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ExemploResposta(400, "Id inválido", Exemplos.IdInvalido)]
+    [ExemploResposta(401, "Exclusão recusada", Exemplos.NaoAutorizado)]
     [ExemploResposta(404, "Ordem inexistente", Exemplos.NaoEncontrado)]
     [HttpDelete("{id}")]
     public IActionResult DeletarOsc(int id)
@@ -258,6 +264,9 @@ public class OscController : ControllerBase
 
         if (osc == null)
             return NotFound();
+
+        if (!oscService.PodeExcluir(osc, usuarioService.BuscarLogado(User)))
+            return Unauthorized();
 
         if (oscService.Deletar(id))
             return Ok();
