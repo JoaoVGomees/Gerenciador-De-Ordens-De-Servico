@@ -65,6 +65,9 @@ builder.Services.AddScoped<OscService>();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseOracle(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// Consulta o banco periodicamente para o Oracle Always Free não desligar por inatividade
+builder.Services.AddHostedService<ManterBancoAtivoService>();
+
 
 // ← Configura o JWT
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
