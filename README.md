@@ -1,183 +1,131 @@
 # GestaoOsAPI
 
-API REST para gerenciamento de Ordens de Serviço (OS), desenvolvida em C# com ASP.NET Core e Entity Framework.
+API REST para gerenciamento de Ordens de Serviço (OS), feita em C# com ASP.NET Core 8, Entity Framework Core e Oracle Autonomous Database.
 
----
+Começou como projeto do curso Programador de Sistemas do Senac São Paulo, em dupla com [Carlos Eduardo Gomes](https://github.com/carlitos9087). Eu fiz o back-end, a infraestrutura e o deploy. Ele fez o front-end web em React e o cliente desktop em Windows Forms.
 
-## 📋 Descrição
+**Swagger em produção:** https://vps67218.publiccloud.com.br/swagger
 
-Sistema de gerenciamento de Ordens de Serviço (OS) com fluxo de criação, assinatura e validação. O sistema conta com 4 perfis de usuário:
+## O que o sistema faz
 
-- **Emitente** — cria OS e acompanha o status
-- **Gerente** — assina as OS do seu setor (Qualidade, Engenharia ou Produção)
-- **Administrador** — valida (conclui) ou cancela as OSs e gerencia usuários
-- **Executante** — visualiza todas as OSs
+Uma OS é criada pelo emitente, assinada pelos três setores (Qualidade, Engenharia e Produção) e validada pelo administrador.
 
-**Fluxo da OS:**
 ```text
 AguardandoAssinaturas → AguardandoValidacao → Concluida
-                                            → Cancelada
 ```
 
----
+O administrador pode cancelar a OS em qualquer etapa antes da conclusão (`Cancelada`).
 
-## 🚀 Tecnologias
+| Perfil | O que faz |
+|---|---|
+| Emitente | Cria a OS e acompanha o andamento |
+| Gerente | Assina as OSs do seu setor |
+| Administrador | Conclui ou cancela OSs e gerencia usuários |
+| Executante | Consulta as OSs |
 
-- [.NET 8.0](https://dotnet.microsoft.com/)
-- [ASP.NET Core Web API](https://learn.microsoft.com/en-us/aspnet/core/)
-- [Entity Framework Core 8.0](https://learn.microsoft.com/en-us/ef/core/)
-- [Npgsql (PostgreSQL)](https://www.npgsql.org/)
-- [Supabase](https://supabase.com/) — banco de dados PostgreSQL na nuvem
-- [Swagger / Swashbuckle](https://swagger.io/)
-- [BCrypt.Net-Next](https://github.com/BcryptNet/bcrypt.net) — hash de senhas
-- [Microsoft.AspNetCore.Authentication.JwtBearer](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/jwt-authn) — autenticação JWT
+## Tecnologias
 
----
+- .NET 8 e ASP.NET Core Web API
+- Entity Framework Core 8
+- Oracle Autonomous Database, com conexão por Wallet (mTLS)
+- JWT para autenticação e BCrypt para hash de senhas
+- Swagger (Swashbuckle)
+- Docker, Docker Compose e Nginx
+- GitHub Actions para deploy na VPS
 
-## 🔐 Segurança
+## Autenticação
 
-- **Senhas** — armazenadas com hash BCrypt (irreversível)
-- **Autenticação** — JWT Bearer Token com expiração de 8 horas
-- **Endpoints protegidos** — todos os endpoints exceto `/auth/login` exigem token válido
+1. `POST /auth/login` devolve um token JWT, válido por 30 minutos.
+2. As demais rotas exigem o header `Authorization: Bearer {token}`.
 
-**Fluxo de autenticação:**
-```text
-POST /auth/login → recebe token JWT
-Todas as requisições → Header: Authorization: Bearer {token}
-```
+## Endpoints
 
----
+### Usuários
 
-## ⚙️ Como rodar o projeto
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/auth/login` | Faz login e devolve o token e os dados do usuário |
+| GET | `/usuarios` | Lista os usuários |
+| GET | `/usuarios/{id}` | Busca por ID |
+| GET | `/usuarios/email?email=` | Busca por e-mail |
+| GET | `/usuarios/gerentes/{setor}` | Lista os usuários de um setor |
+| POST | `/usuarios` | Cria um usuário (Administrador) |
+| PUT | `/usuarios/{id}` | Atualiza um usuário (Administrador) |
+| DELETE | `/usuarios/{id}` | Remove um usuário (Administrador) |
 
-### Pré-requisitos
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/download)
-- [Visual Studio 2022](https://visualstudio.microsoft.com/) ou [VS Code](https://code.visualstudio.com/)
-- Conta no [Supabase](https://supabase.com/) com um projeto criado
+### Ordens de Serviço
 
-### Passo a passo
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/osc` | Lista todas |
+| GET | `/osc/{id}` | Busca por ID |
+| GET | `/osc/emitente/{id}` | Lista as criadas por um emitente |
+| GET | `/osc/gerente/{id}` | Lista as pendentes de assinatura do setor do gerente |
+| POST | `/osc` | Cria uma OS |
+| POST | `/osc/{id}/assinar` | Assina pelo setor do usuário |
+| PUT | `/osc/{id}/concluir` | Conclui, depois das três assinaturas (Administrador) |
+| PUT | `/osc/{id}/cancelar` | Cancela (Administrador) |
+| DELETE | `/osc/{id}` | Remove uma OS |
 
-**1. Clone o repositório:**
+## Como rodar localmente
+
+Você precisa do SDK do .NET 8 e de um banco Oracle. No Autonomous Database, baixe também a Wallet.
+
+1. Clone o repositório:
+
 ```bash
 git clone https://github.com/JoaoVGomees/Gerenciador-De-Ordens-De-Servico.git
-cd Gerenciador-De-Ordens-De-Servico
+cd Gerenciador-De-Ordens-De-Servico/GestaoOscAPI/GestaoOscAPI
 ```
 
-**2. Crie o arquivo `appsettings.Development.json`** dentro da pasta `GestaoOscAPI/GestaoOscAPI/`:
+2. Crie o arquivo `appsettings.Development.json` nessa pasta:
+
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "User Id=SEU_USER;Password=SUA_SENHA;Server=SEU_SERVER;Port=5432;Database=postgres;SSL Mode=Require;Trust Server Certificate=true"
+    "DefaultConnection": "User Id=SEU_USUARIO;Password=SUA_SENHA;Data Source=SEU_DATA_SOURCE"
   },
   "Jwt": {
-    "Key": "SUA_CHAVE_SECRETA_MINIMO_32_CARACTERES",
+    "Key": "SUA_CHAVE_COM_PELO_MENOS_32_CARACTERES",
     "Issuer": "GestaoOscAPI",
     "Audience": "GestaoOscAPIUsers"
-  },
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information",
-      "Microsoft.AspNetCore": "Warning"
-    }
   }
 }
 ```
 
-> ⚠️ Este arquivo está no `.gitignore` e nunca deve ser commitado.
+Esse arquivo e a Wallet estão no `.gitignore` e nunca devem ser commitados.
 
-**3. Instale a ferramenta do Entity Framework:**
+3. Crie as tabelas e suba a API:
+
 ```bash
 dotnet tool install --global dotnet-ef --version 8.0.0
-```
-
-**4. Aplique as migrations no banco:**
-```bash
-cd GestaoOscAPI/GestaoOscAPI
 dotnet ef database update
+dotnet run --launch-profile https
 ```
 
-**5. Rode o projeto:**
-```bash
-dotnet run
-```
+O Swagger abre em `https://localhost:7188/swagger`.
 
-O Swagger estará disponível em: `https://localhost:{porta}/swagger`
+## Deploy
 
-**6. Para testar no Swagger com autenticação:**
-- Faça o `POST /auth/login` e copie o token retornado
-- Clique em **Authorize** 🔒 no topo do Swagger
-- Digite `Bearer {seu token}` e clique em Authorize
+Cada push na `main` dispara o GitHub Actions, que entra na VPS por SSH, atualiza o código, gera a imagem Docker e reinicia o container. O Nginx fica na frente como proxy reverso.
 
----
+Em produção, as credenciais vêm de variáveis de ambiente e a Wallet é montada como volume somente leitura, fora da imagem.
 
-## 📁 Estrutura do projeto
+| Variável | Uso |
+|---|---|
+| `DB_CONNECTION` | Conexão com o Oracle |
+| `JWT_KEY` | Chave de assinatura do token |
+| `JWT_ISSUER` | Emissor do token |
+| `JWT_AUDIENCE` | Audiência do token |
+
+## Estrutura
 
 ```text
-GestaoOscAPI/
-├── Controllers/
-│   ├── OsController.cs         # Endpoints das OSs
-│   └── UsuarioController.cs    # Endpoints dos usuários
-├── Data/
-│   └── AppDbContext.cs         # Configuração do banco de dados
-├── Migrations/                 # Migrations do Entity Framework
-├── Models/
-│   ├── Entities/
-│   │   ├── Os.cs               # Entidade OS
-│   │   └── Usuario.cs          # Entidade Usuário
-│   ├── Enums/
-│   │   ├── PerfilUsuario.cs    # Emitente, Executante, Gerente, Administrador
-│   │   ├── Setor.cs            # Qualidade, Engenharia, Producao, Nenhum
-│   │   └── StatusOs.cs         # AguardandoAssinaturas, AguardandoValidacao, Concluida, Cancelada
-│   ├── Requests/
-│   │   ├── LoginRequest.cs
-│   │   ├── CriarOsRequest.cs
-│   │   ├── CriarUsuarioRequest.cs
-│   │   ├── AtualizarUsuarioRequest.cs
-│   │   └── AdminOsRequest.cs
-│   └── Responses/
-│       ├── LoginResponse.cs    # Token JWT + dados do usuário
-│       ├── OsResponse.cs       # OS sem dados sensíveis
-│       └── UsuarioResponse.cs  # Usuário sem senha
-├── Repositories/
-│   ├── OsRepository.cs         # Acesso ao banco — OSs
-│   └── UsuarioRepository.cs    # Acesso ao banco — Usuários
-├── Services/
-│   ├── OsService.cs            # Regras de negócio das OSs
-│   ├── TokenService.cs         # Geração do token JWT
-│   └── UsuarioService.cs       # Regras de negócio dos usuários
-├── appsettings.json            # Configurações gerais (sem credenciais)
-└── Program.cs                  # Configuração da aplicação
+GestaoOscAPI/GestaoOscAPI/
+├── Controllers/    rotas da API
+├── Services/       regras de negócio e geração do token
+├── Repositories/   acesso ao banco
+├── Models/         entidades, enums, requests e responses
+├── Data/           contexto do Entity Framework
+└── Migrations/     migrations do Oracle
 ```
-
----
-
-## 🔗 Endpoints da API
-
-> ⚠️ Todos os endpoints exceto `/auth/login` exigem o header `Authorization: Bearer {token}`
-
-### Autenticação e Usuários
-
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| POST | `/auth/login` | Login — retorna token JWT + dados do usuário |
-| GET | `/usuarios` | Listar todos os usuários |
-| GET | `/usuarios/{id}` | Buscar usuário por ID |
-| GET | `/usuarios/email?email=` | Buscar usuário por email |
-| GET | `/usuarios/gerentes/{setor}` | Listar gerentes por setor |
-| POST | `/usuarios` | Criar novo usuário (apenas Admin) |
-| PUT | `/usuarios/{id}` | Atualizar usuário |
-| DELETE | `/usuarios/{id}` | Deletar usuário |
-
-### OSs
-
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | `/os` | Listar todas as OSs |
-| GET | `/os/{id}` | Buscar OS por ID |
-| GET | `/os/emitente/{id}` | Listar OSs criadas pelo emitente |
-| GET | `/os/gerente/{id}` | Listar OSs pendentes de assinatura do gerente |
-| POST | `/os` | Criar nova OS |
-| DELETE | `/os/{id}` | Deletar OS |
-| POST | `/os/{id}/assinar` | Assinar OS (qualquer gerente do setor) |
-| PUT | `/os/{id}/concluir` | Concluir OS (apenas Admin, todos devem ter assinado) |
-| PUT | `/os/{id}/cancelar` | Cancelar OS (apenas Admin) |
