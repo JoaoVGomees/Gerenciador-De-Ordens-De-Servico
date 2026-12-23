@@ -83,6 +83,15 @@
             }
             """;
 
+        public const string MuitasTentativas = """
+            {
+              "title": "Too Many Requests",
+              "status": 429,
+              "detail": "Muitas tentativas de login. Tente de novo em 15 minutos.",
+              "traceId": "00-6b1f0c2d9e8a47b3a5d4c3b2a1f0e9d8-7c6b5a4938271605-00"
+            }
+            """;
+
         public const string PropriaConta = """
             {
               "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",

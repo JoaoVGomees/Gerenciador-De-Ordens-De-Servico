@@ -16,11 +16,13 @@ public class UsuarioController : ControllerBase
 {
     private readonly UsuarioService usuarioService;
     private readonly TokenService tokenService;
+    private readonly LimiteLoginService limiteLogin;
 
-    public UsuarioController(UsuarioService usuarioService, TokenService tokenService)
+    public UsuarioController(UsuarioService usuarioService, TokenService tokenService, LimiteLoginService limiteLogin)
     {
         this.usuarioService = usuarioService;
         this.tokenService = tokenService;
+        this.limiteLogin = limiteLogin;
     }
 
 
@@ -28,10 +30,12 @@ public class UsuarioController : ControllerBase
     /// <remarks>
     /// Único endpoint público da API. O token devolvido vale 30 minutos e deve ser enviado
     /// nos demais endpoints no header <c>Authorization: Bearer {token}</c>.
+    /// Após 5 tentativas erradas do mesmo e-mail e IP, o login fica travado por até 15 minutos.
     /// </remarks>
     /// <response code="200">Login aceito. Devolve o token e os dados do usuário (sem a senha).</response>
     /// <response code="400">JSON malformado, ou e-mail ou senha em branco.</response>
     /// <response code="401">E-mail não cadastrado ou senha incorreta.</response>
+    /// <response code="429">Muitas tentativas erradas. Espere até 15 minutos.</response>
     [Tags(ApiTags.Autenticacao)]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -40,13 +44,20 @@ public class UsuarioController : ControllerBase
     [ExemploResposta(200, "Login aceito", Exemplos.LoginAceito)]
     [ExemploResposta(400, "E-mail em branco", Exemplos.EmailEmBranco)]
     [ExemploResposta(401, "Credenciais recusadas", Exemplos.NaoAutorizado)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    [ExemploResposta(429, "Muitas tentativas", Exemplos.MuitasTentativas)]
     [HttpPost("login")]
     public IActionResult Login([FromBody] LoginRequest request)
     {
+        if (!limiteLogin.RegistrarTentativa(request.Email, HttpContext))
+            return Problem($"Muitas tentativas de login. Tente de novo em {LimiteLoginService.JanelaMinutos} minutos.",
+                statusCode: StatusCodes.Status429TooManyRequests);
+
         Usuario? user = usuarioService.ValidarLogin(request.Email, request.Senha);
         if (user == null)
             return Unauthorized();
 
+        limiteLogin.Limpar(request.Email, HttpContext);
         var token = tokenService.GerarToken(user);
 
         return Ok( new LoginResponse

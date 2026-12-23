@@ -25,6 +25,10 @@ builder.Services.AddCors();
 // ← Registra o TokenService
 builder.Services.AddScoped<TokenService>();
 
+// Limite de tentativas de login (singleton: a contagem vale para todas as requisições)
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<LimiteLoginService>();
+
 builder.Services.AddScoped<UsuarioRepository>();
 builder.Services.AddScoped<OscRepository>();
 builder.Services.AddScoped<UsuarioService>();

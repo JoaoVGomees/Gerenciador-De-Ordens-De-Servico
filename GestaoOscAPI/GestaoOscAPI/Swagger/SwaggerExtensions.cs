@@ -31,7 +31,9 @@ namespace GestaoOscAPI.Swagger
             "- `400`: corpo ou parâmetro com formato inválido. O campo `errors` diz qual.\n" +
             "- `401` **sem corpo**: token ausente, inválido ou expirado. Faça login de novo.\n" +
             "- `401` **com corpo**: o token vale, mas a regra de negócio recusou a ação.\n" +
-            "- `404`: o registro não existe.";
+            "- `404`: o registro não existe.\n" +
+            "- `409`: já existe outro usuário com esse e-mail.\n" +
+            "- `429`: muitas tentativas de login erradas.";
 
         public static IServiceCollection AddSwaggerDocumentacao(this IServiceCollection services)
         {
