@@ -35,6 +35,16 @@ namespace GestaoOscAPI.Repositories
             return context.Usuarios.FirstOrDefault(usuario => usuario.Email.Equals(email));
         }
 
+        /// <summary>Ignora maiúsculas e espaços nas pontas. Use ignorarId ao editar, para não contar o próprio usuário.</summary>
+        public bool EmailEmUso(string email, int? ignorarId = null)
+        {
+            string procurado = email.Trim().ToLower();
+
+            // A comparação roda no banco, como um SELECT COUNT(*) com LOWER e TRIM no e-mail.
+            return context.Usuarios.Count(usuario =>
+                usuario.Email.Trim().ToLower() == procurado && usuario.Id != (ignorarId ?? 0)) > 0;
+        }
+
         public List<Usuario> BuscarPorSetor(Setor setor)
         {
             return context.Usuarios.Where(usuario => usuario.Setor == setor).ToList();

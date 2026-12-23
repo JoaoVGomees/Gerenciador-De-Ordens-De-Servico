@@ -80,6 +80,11 @@ namespace GestaoOscAPI.Services
             return usuarioRepository.BuscarPorEmail(email);
         }
 
+        public bool EmailEmUso(string email, int? ignorarId = null)
+        {
+            return usuarioRepository.EmailEmUso(email, ignorarId);
+        }
+
         public List<Usuario> BuscarPorSetor(Setor setor)
         {
             return usuarioRepository.BuscarPorSetor(setor);

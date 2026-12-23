@@ -152,6 +152,7 @@ public class UsuarioController : ControllerBase
     /// <response code="200">Usuário cadastrado.</response>
     /// <response code="400">JSON malformado, campo em branco, e-mail inválido, ou perfil/setor inexistente.</response>
     /// <response code="401">Token inválido, ou o usuário logado não é Administrador.</response>
+    /// <response code="409">Já existe outro usuário com esse e-mail (maiúsculas e minúsculas contam como iguais).</response>
     [Tags(ApiTags.Usuarios)]
     [ProducesResponseType(typeof(UsuarioResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -162,10 +163,20 @@ public class UsuarioController : ControllerBase
     [ExemploResposta(200, "Usuário cadastrado", Exemplos.Gerente)]
     [ExemploResposta(400, "E-mail em branco", Exemplos.EmailEmBranco)]
     [ExemploResposta(401, "Quem cadastra não é administrador", Exemplos.NaoAutorizado)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ExemploResposta(409, "E-mail repetido", Exemplos.EmailRepetido)]
     [HttpPost("/usuarios")]
     public IActionResult InserirUsuario([FromBody] CriarUsuarioRequest request)
     {
-        Usuario? usuario = usuarioService.CriarUsuario(request.Nome, request.Email, request.Senha, request.Perfil!.Value, request.Setor!.Value, usuarioService.BuscarLogado(User));
+        var logado = usuarioService.BuscarLogado(User);
+
+        if (logado == null || logado.Perfil != PerfilUsuario.Administrador)
+            return Unauthorized();
+
+        if (usuarioService.EmailEmUso(request.Email))
+            return Problem("Já existe um usuário com esse e-mail.", statusCode: StatusCodes.Status409Conflict);
+
+        Usuario? usuario = usuarioService.CriarUsuario(request.Nome, request.Email, request.Senha, request.Perfil!.Value, request.Setor!.Value, logado);
 
         if (usuario == null)
             return Unauthorized();
@@ -185,6 +196,7 @@ public class UsuarioController : ControllerBase
     /// <response code="400">Campo em branco, e-mail inválido, perfil/setor inexistente, ou <c>id</c> que não é número.</response>
     /// <response code="401">Token inválido, ou o usuário logado não é Administrador.</response>
     /// <response code="404">Não existe usuário com esse id.</response>
+    /// <response code="409">Já existe outro usuário com esse e-mail (maiúsculas e minúsculas contam como iguais).</response>
     [Tags(ApiTags.Usuarios)]
     [ProducesResponseType(typeof(UsuarioResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -197,6 +209,8 @@ public class UsuarioController : ControllerBase
     [ExemploResposta(400, "E-mail em branco", Exemplos.EmailEmBranco)]
     [ExemploResposta(401, "Quem altera não é administrador", Exemplos.NaoAutorizado)]
     [ExemploResposta(404, "Usuário inexistente", Exemplos.NaoEncontrado)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ExemploResposta(409, "E-mail repetido", Exemplos.EmailRepetido)]
     [HttpPut("/usuarios/{id}")]
     public IActionResult AtualizarUsuario(int id, [FromBody] AtualizarUsuarioRequest request)
     {
@@ -209,6 +223,9 @@ public class UsuarioController : ControllerBase
         Usuario? usuario = usuarioService.BuscarPorId(id);
         if (usuario == null)
             return NotFound();
+
+        if (usuarioService.EmailEmUso(request.Email, id))
+            return Problem("Já existe um usuário com esse e-mail.", statusCode: StatusCodes.Status409Conflict);
 
         usuario.Nome = request.Nome.Trim();
         usuario.Email = request.Email.Trim();
