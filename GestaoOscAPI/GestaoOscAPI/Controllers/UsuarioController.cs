@@ -188,12 +188,12 @@ public class UsuarioController : ControllerBase
     /// <summary>Atualiza os dados de um usuário (apenas administradores).</summary>
     /// <remarks>
     /// Quem faz a alteração é identificado pelo token. Envie <c>senha</c> em branco
-    /// (ou omita o campo) para manter a senha atual.
+    /// (ou omita o campo) para manter a senha atual. O administrador não pode tirar o próprio perfil de Administrador.
     /// </remarks>
     /// <param name="id">Id do usuário a alterar.</param>
     /// <param name="request">Novos dados do usuário.</param>
     /// <response code="200">Usuário atualizado.</response>
-    /// <response code="400">Campo em branco, e-mail inválido, perfil/setor inexistente, ou <c>id</c> que não é número.</response>
+    /// <response code="400">Campo em branco, e-mail inválido, perfil/setor inexistente, <c>id</c> que não é número, ou administrador tirando o próprio perfil.</response>
     /// <response code="401">Token inválido, ou o usuário logado não é Administrador.</response>
     /// <response code="404">Não existe usuário com esse id.</response>
     /// <response code="409">Já existe outro usuário com esse e-mail (maiúsculas e minúsculas contam como iguais).</response>
@@ -224,6 +224,9 @@ public class UsuarioController : ControllerBase
         if (usuario == null)
             return NotFound();
 
+        if (id == logado.Id && request.Perfil != PerfilUsuario.Administrador)
+            return Problem("Você não pode tirar o próprio perfil de Administrador.", statusCode: StatusCodes.Status400BadRequest);
+
         if (usuarioService.EmailEmUso(request.Email, id))
             return Problem("Já existe um usuário com esse e-mail.", statusCode: StatusCodes.Status409Conflict);
 
@@ -241,10 +244,10 @@ public class UsuarioController : ControllerBase
     }
 
     /// <summary>Exclui um usuário (apenas administradores).</summary>
-    /// <remarks>Quem faz a exclusão é identificado pelo token.</remarks>
+    /// <remarks>Quem faz a exclusão é identificado pelo token e não pode excluir a própria conta, para o sistema nunca ficar sem administrador.</remarks>
     /// <param name="id">Id do usuário a excluir.</param>
     /// <response code="200">Usuário excluído. Responde sem corpo.</response>
-    /// <response code="400">O <c>id</c> não é um número inteiro.</response>
+    /// <response code="400">O <c>id</c> não é um número inteiro, ou é o da própria conta.</response>
     /// <response code="401">Token inválido, ou o usuário logado não é Administrador.</response>
     /// <response code="404">Não existe usuário com esse id.</response>
     [Tags(ApiTags.Usuarios)]
@@ -256,6 +259,7 @@ public class UsuarioController : ControllerBase
     [ExemploResposta(400, "Id inválido", Exemplos.IdInvalido)]
     [ExemploResposta(401, "Quem exclui não é administrador", Exemplos.NaoAutorizado)]
     [ExemploResposta(404, "Usuário inexistente", Exemplos.NaoEncontrado)]
+    [ExemploResposta(400, "Própria conta", Exemplos.PropriaConta)]
     [HttpDelete("/usuarios/{id}")]
     public IActionResult DeletarUsuario (int id)
     {
@@ -268,6 +272,9 @@ public class UsuarioController : ControllerBase
         Usuario? usuario = usuarioService.BuscarPorId(id);
         if (usuario == null) 
             return NotFound();
+
+        if (id == logado.Id)
+            return Problem("Você não pode excluir a própria conta.", statusCode: StatusCodes.Status400BadRequest);
 
         usuarioService.Deletar(id);
         return Ok();

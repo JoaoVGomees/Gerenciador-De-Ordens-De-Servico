@@ -83,6 +83,16 @@
             }
             """;
 
+        public const string PropriaConta = """
+            {
+              "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+              "title": "Bad Request",
+              "status": 400,
+              "detail": "Você não pode excluir a própria conta.",
+              "traceId": "00-6b1f0c2d9e8a47b3a5d4c3b2a1f0e9d8-7c6b5a4938271605-00"
+            }
+            """;
+
         public const string EmailRepetido = """
             {
               "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
